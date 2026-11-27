@@ -16,6 +16,12 @@ release notes, and the in-app update notice shows the one in the interface langu
 - **Jump host field**: opening the list again after a search highlights the current choice; an SSH error shown from the status message is not repeated after a language switch.
 - **Import from `~/.ssh/config`**: a file that includes itself through a wildcard (`Include *`) and host patterns with many `*` can no longer make the scan hang.
 
+## 1.19.1 – macOS clipboard
+
+### Fixed
+- Native macOS text copy/paste and Finder file-list paste. Copied passwords are kept on this Mac and cleared after 30 seconds only if the clipboard has not changed.
+- Starter folder names now follow the interface language, including existing unchanged defaults; custom folder names are preserved.
+
 ## 1.19.0 – jump host for SSH and RDP, PuTTY .ppk keys, import from OpenSSH/PuTTY/WinSCP, FIDO2 keys via the SSH agent
 
 ### Added

@@ -3703,7 +3703,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "remoteflow"
-version = "1.19.0"
+version = "1.19.1"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -3723,6 +3723,9 @@ dependencies = [
  "libssh2-sys",
  "md-5",
  "native-tls",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "pbkdf2",
  "percent-encoding",
  "rand 0.8.8",

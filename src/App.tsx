@@ -24,7 +24,8 @@ import { QuickTarget } from './utils/quickConnect';
 import { RdpCertificateDialog } from './components/dialogs/RdpCertificateDialog';
 import { EmptyPasswordDialog } from './components/dialogs/EmptyPasswordDialog';
 import { PasswordPromptCancelled } from './utils/passwordPrompt';
-import { tn, useT } from './i18n';
+import { tn, useT, useLang } from './i18n';
+import { localizeStarterGroup } from './utils/starterGroups';
 import { effectiveSshAuthType } from './utils/sshAuth';
 
 /** The key goes to a session: the SSH terminal (xterm.js) or the embedded RDP picture. */
@@ -42,7 +43,9 @@ const t = useT();
   const [securityWarning, setSecurityWarning] = useState<string | null>(null);
 
   // Data
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [rawGroups, setGroups] = useState<Group[]>([]);
+  const lang = useLang();
+  const groups = useMemo(() => rawGroups.map((group) => localizeStarterGroup(group, t)), [rawGroups, lang, t]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [searchQuery, setSearchQuery] = useState('');

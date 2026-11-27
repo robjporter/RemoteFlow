@@ -3,6 +3,10 @@
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 use crate::session::*;
 
+#[cfg(target_os = "macos")]
+#[path = "macos_clipboard.rs"]
+mod macos;
+
 #[cfg(target_os = "linux")]
 fn decode_file_uri(uri: &str) -> Option<String> {
     let raw = uri.strip_prefix("file://")?;
@@ -65,7 +69,11 @@ pub async fn clipboard_read_text(app: tauri::AppHandle) -> Result<String, String
             .unwrap_or_default();
         Ok(text)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::on_main(&app, macos::read_text).await
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
     {
         let _ = app;
         Ok(String::new())
@@ -98,7 +106,14 @@ pub async fn clipboard_write_text(text: String, app: tauri::AppHandle) -> Result
         let _ = tokio::task::spawn_blocking(move || winproc::clipboard_set_text(&text)).await;
         Ok(())
     }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::on_main(&app, move |board| {
+            macos::write_text(board, &text, false).map(|_| ())
+        })
+        .await?
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
     {
         let _ = (text, app);
         Ok(())
@@ -107,39 +122,63 @@ pub async fn clipboard_write_text(text: String, app: tauri::AppHandle) -> Result
 
 /// How long a copied password stays on the clipboard.
 const SECRET_CLIPBOARD_SECS: u64 = 30;
-static SECRET_CLIPBOARD_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+#[cfg(not(target_os = "macos"))]
+static SECRET_CLIPBOARD_GENERATION: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
 
 /// Copies a password: on Windows kept out of the clipboard history and cloud sync; after
 /// 30 seconds the clipboard is cleared if it still holds this password (and no newer one was copied).
 #[tauri::command]
 pub async fn clipboard_write_secret(text: String, app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(not(target_os = "macos"))]
     use std::sync::atomic::Ordering;
     let secret = zeroize::Zeroizing::new(text);
     #[cfg(target_os = "windows")]
     {
         let copy = secret.clone();
-        tokio::task::spawn_blocking(move || winproc::clipboard_set_secret(&copy)).await.map_err(|e| e.to_string())??;
+        tokio::task::spawn_blocking(move || winproc::clipboard_set_secret(&copy))
+            .await
+            .map_err(|e| e.to_string())??;
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     clipboard_write_text(secret.to_string(), app.clone()).await?;
 
+    #[cfg(target_os = "macos")]
+    let change_count = {
+        let copy = secret.clone();
+        macos::on_main(&app, move |board| macos::write_text(board, &copy, true)).await??
+    };
+
+    #[cfg(not(target_os = "macos"))]
     let generation = SECRET_CLIPBOARD_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(SECRET_CLIPBOARD_SECS)).await;
+        #[cfg(not(target_os = "macos"))]
         if SECRET_CLIPBOARD_GENERATION.load(Ordering::SeqCst) != generation || secret.is_empty() {
             return;
         }
-        let current = zeroize::Zeroizing::new(clipboard_read_text(app.clone()).await.unwrap_or_default());
-        if *current != *secret {
-            return; // the user copied something else meanwhile
-        }
-        #[cfg(target_os = "windows")]
+        #[cfg(target_os = "macos")]
         {
-            let _ = app;
-            let _ = tokio::task::spawn_blocking(winproc::clipboard_clear).await;
+            let _ = macos::on_main(&app, move |board| {
+                macos::clear_secret(board, change_count, &secret)
+            })
+            .await;
         }
-        #[cfg(not(target_os = "windows"))]
-        let _ = clipboard_write_text(String::new(), app).await;
+        #[cfg(not(target_os = "macos"))]
+        {
+            let current =
+                zeroize::Zeroizing::new(clipboard_read_text(app.clone()).await.unwrap_or_default());
+            if *current != *secret {
+                return; // the user copied something else meanwhile
+            }
+            #[cfg(target_os = "windows")]
+            {
+                let _ = app;
+                let _ = tokio::task::spawn_blocking(winproc::clipboard_clear).await;
+            }
+            #[cfg(not(target_os = "windows"))]
+            let _ = clipboard_write_text(String::new(), app).await;
+        }
     });
     Ok(())
 }
@@ -225,7 +264,11 @@ pub async fn clipboard_read_files(app: tauri::AppHandle) -> Result<Vec<String>, 
             .unwrap_or_default();
         Ok(paths)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::on_main(&app, macos::read_files).await
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
     {
         let _ = app;
         Ok(Vec::new())

@@ -16,6 +16,12 @@ wydania, a okienko aktualizacji w programie pokazuje tę w języku interfejsu.
 - **Pole serwera pośredniczącego**: ponowne otwarcie listy po wyszukiwaniu podświetla aktualny wybór; błąd SSH pokazany z komunikatu stanu nie powtarza się po zmianie języka.
 - **Import z `~/.ssh/config`**: plik dołączający sam siebie przez wzorzec (`Include *`) i wzorce hostów z wieloma `*` nie mogą już zawiesić odczytu.
 
+## 1.19.1 – schowek macOS
+
+### Poprawione
+- Natywne kopiowanie i wklejanie tekstu oraz plików z Findera na macOS. Skopiowane hasła pozostają na tym Macu i są usuwane po 30 sekundach tylko wtedy, gdy schowek nie został zmieniony.
+- Nazwy domyślnych folderów są wyświetlane w języku interfejsu, także w istniejących sejfach; własne nazwy pozostają bez zmian.
+
 ## 1.19.0 – serwer pośredniczący (jump host) dla SSH i RDP, klucze PuTTY .ppk, import z OpenSSH/PuTTY/WinSCP, klucze FIDO2 przez agenta SSH
 
 ### Dodane
