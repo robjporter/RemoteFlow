@@ -1,5 +1,6 @@
 //! System clipboard: text, passwords (cleared after 30 s), file lists.
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 use crate::session::*;
 
 #[cfg(target_os = "linux")]
